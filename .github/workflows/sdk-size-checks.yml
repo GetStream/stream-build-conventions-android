@@ -37,16 +37,16 @@ env:
 jobs:
   compare-sdk-sizes:
     name: Compare SDK sizes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       current-sdk-sizes: ${{ steps.current.outputs.sizes }}
       pr-sdk-sizes: ${{ steps.pr.outputs.sizes }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Gradle
-        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
+        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
 
       - name: Assemble release for metrics
         run: ./gradlew :metrics:"$METRICS_PROJECT":assembleRelease
@@ -94,7 +94,7 @@ jobs:
 
     steps:
       - name: Post a comment or print size comparison
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           CURRENT_SDK_SIZES: ${{ needs.compare-sdk-sizes.outputs.current-sdk-sizes }}
           PR_SDK_SIZES: ${{ needs.compare-sdk-sizes.outputs.pr-sdk-sizes }}

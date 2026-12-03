@@ -141,7 +141,7 @@ jobs:
       # workflow files can differ from the default branch's (e.g. chat's v6).
       - name: Create release bot token
         id: app-token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ inputs.release-bot-client-id }}
           private-key: ${{ secrets.release-bot-private-key }}
@@ -150,7 +150,7 @@ jobs:
 
       - name: Checkout
         id: checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
@@ -180,7 +180,7 @@ jobs:
 
       - name: Bump version
         id: bump
-        uses: GetStream/stream-build-conventions-android/.github/actions/bump-version@main
+        uses: GetStream/stream-build-conventions-android/.github/actions/bump-version@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
         with:
           bump: ${{ inputs.bump }}
           file: ${{ inputs.version-properties-file }}
@@ -206,7 +206,7 @@ jobs:
 
       - name: Commit version file
         id: commit
-        uses: EndBug/add-and-commit@v11.1.1
+        uses: EndBug/add-and-commit@cc9c08ba6c8df3b93a8f2db63e89b98368ae2ae8 # v11.1.1
         with:
           add: ${{ inputs.version-properties-file }}
           message: "AUTOMATION: Version Bump"
@@ -232,7 +232,7 @@ jobs:
     if: ${{ !cancelled() && (inputs.snapshot || needs.prepare.result == 'success') }}
     needs: prepare
     name: Build and stage
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       failed-step: ${{ steps.record.outputs.failed-step }}
 
@@ -241,7 +241,7 @@ jobs:
       # comes with it. A snapshot builds the dispatched ref.
       - name: Checkout
         id: checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.release-branch }}
           fetch-depth: 0
@@ -250,7 +250,7 @@ jobs:
       - name: Bump version
         id: bump
         if: ${{ inputs.snapshot }}
-        uses: GetStream/stream-build-conventions-android/.github/actions/bump-version@main
+        uses: GetStream/stream-build-conventions-android/.github/actions/bump-version@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
         with:
           bump: ${{ inputs.bump }}
           file: ${{ inputs.version-properties-file }}
@@ -258,7 +258,7 @@ jobs:
 
       - name: Setup Gradle
         id: setup-gradle
-        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
+        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
 
       - name: Build and publish
         id: publish
@@ -283,7 +283,7 @@ jobs:
       - name: Hand the staged tree to the upload job
         id: handoff
         if: ${{ contains(inputs.publish-targets, 'streamRepo') }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stream-repo-staged
           path: build/staged-repo
@@ -306,21 +306,21 @@ jobs:
     if: ${{ !cancelled() && needs.build.result == 'success' && contains(inputs.publish-targets, 'streamRepo') }}
     needs: build
     name: Upload to the Stream repository
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       failed-step: ${{ steps.record.outputs.failed-step }}
 
     steps:
       - name: Download the staged tree
         id: download
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: stream-repo-staged
           path: build/staged-repo
 
       - name: Publish to the Stream repository
         id: publish
-        uses: GetStream/stream-build-conventions-android/.github/actions/publish-to-stream-repo@main
+        uses: GetStream/stream-build-conventions-android/.github/actions/publish-to-stream-repo@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
         with:
           staged-directory: build/staged-repo
           channel: ${{ inputs.snapshot && 'snapshots' || 'releases' }}
@@ -369,7 +369,7 @@ jobs:
       # would not run.
       - name: Create release bot token
         id: app-token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ inputs.release-bot-client-id }}
           private-key: ${{ secrets.release-bot-private-key }}
@@ -380,7 +380,7 @@ jobs:
 
       - name: Check out source branch
         id: checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
@@ -459,7 +459,7 @@ jobs:
 
       - name: Create GitHub Release
         id: release
-        uses: ncipollo/release-action@v1.21.0
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         with:
           generateReleaseNotes: true
           bodyFile: ${{ runner.temp }}/release-header.md
@@ -553,7 +553,7 @@ jobs:
     if: ${{ always() && (!inputs.snapshot || contains(needs.*.result, 'failure')) }}
     needs: [prepare, build, upload, post-release]
     name: Notify Slack
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Compose the message
@@ -745,7 +745,7 @@ jobs:
       - name: Post to Slack
         if: ${{ steps.compose.outputs.send == 'true' }}
         continue-on-error: true
-        uses: slackapi/slack-github-action@v4.1.0
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
         with:
           webhook: ${{ secrets.slack-webhook-url }}
           webhook-type: incoming-webhook

@@ -38,10 +38,10 @@ env:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
         with:
           cache-read-only: ${{ !inputs.save-gradle-cache || github.event_name != 'push' || github.ref_name != github.event.repository.default_branch }}
       - name: Build
@@ -49,10 +49,10 @@ jobs:
 
   static-checks:
     name: Run static checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
         with:
           cache-read-only: ${{ !inputs.save-gradle-cache || github.event_name != 'push' || github.ref_name != github.event.repository.default_branch }}
       - name: Spotless
@@ -66,18 +66,18 @@ jobs:
 
   unit-test:
     name: Run unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # For Sonar analysis
-      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
+      - uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
         with:
           cache-read-only: ${{ !inputs.save-gradle-cache || github.event_name != 'push' || github.ref_name != github.event.repository.default_branch }}
       - name: Run unit tests
         run: ./gradlew :testCoverage --scan --stacktrace
       - name: Upload tests results
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: unit-tests-results
@@ -107,10 +107,10 @@ jobs:
 
   validate-workflows:
     name: Run actionlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: raven-actions/actionlint@v2.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
         with:
           # The tool cache is saved only from pushes to the default branch, like the Gradle cache.
           cache: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}

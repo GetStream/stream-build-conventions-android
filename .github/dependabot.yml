@@ -11,6 +11,11 @@ updates:
         update-types: [ "version-update:semver-major" ]
     schedule:
       interval: daily
+    cooldown:
+      default-days: 7
+      # Stream's own actions and workflows are taken as soon as they are released.
+      exclude:
+        - "GetStream/*"
     labels:
       - "pr:workflows"
 

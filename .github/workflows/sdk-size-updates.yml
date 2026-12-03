@@ -38,17 +38,17 @@ env:
 jobs:
   measure-sdk-sizes:
     name: Measure SDK sizes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       metrics: ${{ steps.metrics.outputs.metrics }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Setup Gradle
-        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
+        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
 
       - name: Assemble release and debug for metrics
         run: ./gradlew :metrics:"$METRICS_PROJECT":assemble
@@ -101,7 +101,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -122,7 +122,7 @@ jobs:
       # Minted in a job that never runs Gradle, so the token never exists while it runs.
       - name: Create release bot token
         id: app-token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ inputs.release-bot-client-id }}
           private-key: ${{ secrets.release-bot-private-key }}
@@ -142,7 +142,7 @@ jobs:
           git commit -m "[skip ci] Update SDK sizes" || echo "No changes to commit"
 
       - name: Push changes
-        uses: ad-m/github-push-action@v1.3.0
+        uses: ad-m/github-push-action@881a6320fdb16eb5318c5054f31c218aec2b324c # v1.3.0
         with:
           github_token: ${{ steps.app-token.outputs.token }}
           branch: ${{ env.BRANCH_NAME }}
