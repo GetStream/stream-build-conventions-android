@@ -48,7 +48,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Gradle
-        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
+        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
 
       - name: Assemble release and debug for metrics
         run: ./gradlew :metrics:"$METRICS_PROJECT":assemble

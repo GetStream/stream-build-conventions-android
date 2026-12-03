@@ -46,7 +46,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Gradle
-        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@178f8ddfa4c28ba19ba66c1c54f9091b00ef6c40 # v1.5.0
+        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
 
       - name: Assemble release for metrics
         run: ./gradlew :metrics:"$METRICS_PROJECT":assembleRelease
