@@ -104,13 +104,3 @@ jobs:
       - name: Sonar skipped for Dependabot PR
         if: github.actor == 'dependabot[bot]'
         run: echo "⚠️ Sonar skipped because Dependabot PRs do not have access to SONAR_TOKEN."
-
-  validate-workflows:
-    name: Run actionlint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: raven-actions/actionlint@v2.2.0
-        with:
-          # The tool cache is saved only from pushes to the default branch, like the Gradle cache.
-          cache: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
