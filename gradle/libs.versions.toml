@@ -9,7 +9,7 @@ sonarqube = "7.6.0.18749"
 kover = "0.9.11"
 # Only pinned as constraints in plugin/build.gradle.kts, see the comment there.
 freemarker = "2.3.35"
-jackson = "2.22.4"
+jackson = "2.23.0"
 
 [libraries]
 android-gradle-plugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
