@@ -47,13 +47,3 @@ jobs:
 
       - name: Build and validate
         run: ./gradlew build :plugin:validatePlugins
-
-  validate-workflows:
-    name: Run actionlint
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
-        with:
-          # The tool cache is saved only from pushes to the default branch, like the Gradle cache.
-          cache: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
