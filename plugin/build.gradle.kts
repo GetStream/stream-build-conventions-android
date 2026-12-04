@@ -29,6 +29,15 @@ dependencies {
     implementation(libs.maven.publish.gradle.plugin)
     implementation(libs.sonarqube.gradle.plugin)
     implementation(libs.spotless.gradle.plugin)
+
+    // Kover and Dokka bring freemarker and jackson versions with known vulnerabilities, and neither has a
+    // release that moves on. A constraint only raises the version, so drop each one once the plugin above
+    // brings a fixed version itself.
+    constraints {
+        implementation(libs.freemarker)
+        implementation(libs.jackson.core)
+        implementation(libs.jackson.databind)
+    }
 }
 
 val repoId = "GetStream/stream-build-conventions-android"
