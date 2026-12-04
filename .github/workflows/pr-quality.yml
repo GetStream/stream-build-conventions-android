@@ -121,7 +121,7 @@ jobs:
       - name: Compute sticky comment id
         if: always()
         id: sticky_comment
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const anchor = "<!-- pr-quality-anchor -->"; // must match the body below
@@ -150,7 +150,7 @@ jobs:
       # Update/create the sticky comment on failure
       - name: Create or update failure comment
         if: failure()
-        uses: peter-evans/create-or-update-comment@v5
+        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
         with:
           issue-number: ${{ github.event.pull_request.number }}
           comment-id: ${{ steps.sticky_comment.outputs.comment_id }}   # empty => creates new
@@ -172,7 +172,7 @@ jobs:
       # Flip the same sticky comment to ✅ on success
       - name: Create or update success comment
         if: success()
-        uses: peter-evans/create-or-update-comment@v5
+        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
         with:
           issue-number: ${{ github.event.pull_request.number }}
           comment-id: ${{ steps.sticky_comment.outputs.comment_id }}   # updates if found
