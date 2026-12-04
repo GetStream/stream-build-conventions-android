@@ -147,9 +147,12 @@ jobs:
         if: always()
         run: echo "sticky comment-id=${{ steps.sticky_comment.outputs.comment_id }}"
 
-      # Update/create the sticky comment on failure
+      # Fork pull_request runs get a read-only GITHUB_TOKEN, so posting this
+      # comment returns 403 and fails the job after validation already ran.
+      # Same-repository pull requests still get the sticky comment.
+      # github.repository is the caller repo inside this reusable workflow.
       - name: Create or update failure comment
-        if: failure()
+        if: failure() && github.event.pull_request.head.repo.full_name == github.repository
         uses: peter-evans/create-or-update-comment@v5
         with:
           issue-number: ${{ github.event.pull_request.number }}
@@ -169,9 +172,10 @@ jobs:
             3. Sections `### Goal`, `### Implementation`, and `### Testing` contain content. Bot-authored PRs are exempt.
             4. PR description references an issue (Linear ticket like `AND-123`, a Linear URL, or a GitHub `Closes #N`). Bot-authored PRs are exempt.
 
-      # Flip the same sticky comment to ✅ on success
+      # Flip the same sticky comment to ✅ on success.
+      # Skipped on fork pull requests; see the failure comment above.
       - name: Create or update success comment
-        if: success()
+        if: success() && github.event.pull_request.head.repo.full_name == github.repository
         uses: peter-evans/create-or-update-comment@v5
         with:
           issue-number: ${{ github.event.pull_request.number }}
