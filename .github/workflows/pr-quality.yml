@@ -112,6 +112,9 @@ jobs:
               printf "%b\n" "$failures"
               echo 'EOF'
             } >> "$GITHUB_OUTPUT"
+            # Also print to the log: fork pull requests get no sticky comment.
+            echo "PR checklist failed:"
+            printf "%b\n" "$failures"
             exit 1
           else
             echo "has_failures=false" >> "$GITHUB_OUTPUT"
