@@ -1,26 +1,27 @@
 name: Dependency Review
 
 on:
-  pull_request:
-  # Pushes to develop only submit the Gradle dependencies, which is what Dependabot alerts read.
-  push:
-    branches: [develop]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      exclude-projects:
+        description: 'Regex of the Gradle projects whose dependencies are left out, such as sample apps and test modules. It must match the whole project path.'
+        required: false
+        type: string
+        default: ''
+      include-configurations:
+        description: 'Regex of the Gradle configurations whose dependencies are submitted. The default is what a published module ships.'
+        required: false
+        type: string
+        default: 'releaseRuntimeClasspath|runtimeClasspath'
 
 permissions:
   contents: read
-
-concurrency:
-  # Every commit on develop keeps its own run: a commit without a submitted list makes all Gradle dependencies of
-  # the next pull request look newly added. A pull request only needs its latest commit.
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gradle-dependencies:
     name: Resolve the Gradle dependencies
     # Resolving needs no GitHub token, so it does not need the runner group that the other two jobs need.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
       # GitHub replaces an earlier list only when this name is the same, so it must not follow a renamed
@@ -34,17 +35,17 @@ jobs:
           java-version: 17
       # GitHub cannot read Gradle dependencies from the build files, so Gradle resolves them into a list.
       - name: Generate the dependency graph
-        uses: gradle/actions/dependency-submission@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           dependency-graph: generate-and-upload
-          # Only what the published plugin brings to a build: its runtime classpath, without the root project,
-          # the test classpaths and the build tooling. Alerts for anything else would not be about the plugin.
-          dependency-graph-include-configurations: releaseRuntimeClasspath|runtimeClasspath
-          dependency-graph-exclude-projects: ':'
+          # Only what the published modules ship: their runtime classpaths, without the test classpaths and the
+          # build tooling. Alerts for anything else would not be about what the repo publishes.
+          dependency-graph-include-configurations: ${{ inputs.include-configurations }}
+          dependency-graph-exclude-projects: ${{ inputs.exclude-projects }}
           # The list is only handed to the next job.
           artifact-retention-days: 1
-          # This job has its own cache entry, which nothing else would read.
-          cache-read-only: true
+          # From v6 the action's caching loads a component under separate terms of use.
+          cache-disabled: true
 
   dependency-submission:
     name: Dependency Submission
@@ -53,7 +54,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
-    # The submission goes through the GitHub API, which the org's IP allow list refuses from standard runners.
+    # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
     runs-on:
       group: github-public-amd64
     timeout-minutes: 5
@@ -61,7 +62,7 @@ jobs:
       contents: write
     steps:
       - name: Submit the dependency graph
-        uses: gradle/actions/dependency-submission@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           dependency-graph: download-and-submit
           cache-disabled: true
@@ -73,6 +74,7 @@ jobs:
     needs: dependency-submission
     # Still runs when the submission was skipped (forks, Dependabot) or failed: everything but Gradle is reviewed.
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
     runs-on:
       group: github-public-amd64
     timeout-minutes: 5

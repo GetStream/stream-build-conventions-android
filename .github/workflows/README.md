@@ -269,6 +269,62 @@ jobs:
 
 Manual runs publish only from `main`. Failures post to the Slack webhook.
 
+## Dependency Review
+
+`dependency-review.yml` checks a pull request for dependencies with known
+vulnerabilities, Gradle dependencies included. GitHub cannot read Gradle
+dependencies from the build files, so the workflow has three jobs that run one
+after another:
+
+1. Gradle resolves the dependencies into a list.
+2. The list is submitted to GitHub's dependency graph.
+3. Dependency Review compares the pull request with its base branch.
+
+The review runs after the submission on purpose. GitHub caches the comparison
+it returns, so a review that asks before the list is in keeps getting the
+answer without the Gradle dependencies.
+
+On a push the workflow stops after the submission. That keeps the list of the
+default branch current, which is what Dependabot alerts read.
+
+```yaml
+name: Dependency Review
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    uses: GetStream/stream-build-conventions-android/.github/workflows/dependency-review.yml@<sha>
+    permissions:
+      contents: write
+    with:
+      exclude-projects: ':app|:benchmark'
+```
+
+- `exclude-projects` is a regex that must match the whole project path. List
+  every project that is not published, such as sample apps and test modules,
+  so alerts are only about what the repo ships.
+- `include-configurations` defaults to `releaseRuntimeClasspath|runtimeClasspath`,
+  the runtime classpaths of Android and JVM modules.
+- The calling job needs `contents: write` for the submission. The other two
+  jobs keep read access.
+- Keep one run per commit on the default branch, as the `concurrency` block
+  above does. A commit without a submitted list makes every Gradle dependency
+  of the next pull request look newly added.
+- Pull requests from forks and from Dependabot cannot submit. For them the
+  review still checks everything except Gradle.
+
 ## Environment Variables
 
 The workflow sets these environment variables during the publish step:
