@@ -324,6 +324,9 @@ jobs:
   of the next pull request look newly added.
 - Pull requests from forks and from Dependabot cannot submit. For them the
   review still checks everything except Gradle.
+- Whatever the filters say, the Gradle action also reports the Gradle version
+  that runs the build, as `org.gradle:gradle-core`. Dependabot alerts then
+  cover the Gradle wrapper too.
 
 ## Environment Variables
 

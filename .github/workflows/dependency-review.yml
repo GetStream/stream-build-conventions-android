@@ -44,6 +44,7 @@ jobs:
           dependency-graph: generate-and-upload
           # Only what the published modules ship: their runtime classpaths, without the test classpaths and the
           # build tooling. Alerts for anything else would not be about what the repo publishes.
+          # The action adds one entry whatever these filters say: the Gradle version that runs the build.
           dependency-graph-include-configurations: ${{ inputs.include-configurations }}
           dependency-graph-exclude-projects: ${{ inputs.exclude-projects }}
           # The list is only handed to the next job.
