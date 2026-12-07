@@ -1,14 +1,85 @@
 name: Dependency Review
 
 on:
-  pull_request:
+  workflow_call:
+    inputs:
+      exclude-projects:
+        description: 'Regex of the Gradle projects whose dependencies are left out, such as sample apps and test modules. It must match the whole project path.'
+        required: false
+        type: string
+        default: ''
+      include-configurations:
+        description: 'Regex of the Gradle configurations whose dependencies are submitted. The default is what a published module ships.'
+        required: false
+        type: string
+        default: 'releaseRuntimeClasspath|runtimeClasspath'
 
 permissions:
   contents: read
 
 jobs:
+  gradle-dependencies:
+    name: Resolve the Gradle dependencies
+    # Resolving needs no GitHub token, so it does not need the runner group that the other two jobs need.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      # GitHub replaces an earlier list only when this name is the same, so it must not follow a renamed
+      # workflow or job.
+      GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR: dependency_submission-dependency-submission
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch itself, not its merge with the base branch: the review compares with the commit the branch
+          # started from, so anything the base branch gained since then would look added by the pull request.
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.sha }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # GitHub cannot read Gradle dependencies from the build files, so Gradle resolves them into a list.
+      - name: Generate the dependency graph
+        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: generate-and-upload
+          # Only what the published modules ship: their runtime classpaths, without the test classpaths and the
+          # build tooling. Alerts for anything else would not be about what the repo publishes.
+          # The action adds one entry whatever these filters say: the Gradle version that runs the build.
+          dependency-graph-include-configurations: ${{ inputs.include-configurations }}
+          dependency-graph-exclude-projects: ${{ inputs.exclude-projects }}
+          # The list is only handed to the next job.
+          artifact-retention-days: 1
+          # From v6 the action's caching loads a component under separate terms of use.
+          cache-disabled: true
+
+  dependency-submission:
+    name: Dependency Submission
+    needs: gradle-dependencies
+    # Pull requests from forks and from Dependabot get a read-only token, which cannot submit.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
+    runs-on:
+      group: github-public-amd64
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Submit the dependency graph
+        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: download-and-submit
+          cache-disabled: true
+
   dependency-review:
     name: Dependency Review
+    # After the submission, never next to it: GitHub caches what it answers to the review's request, so a review
+    # that asks before the Gradle dependencies are in keeps getting the answer without them.
+    needs: dependency-submission
+    # Still runs when the submission was skipped (forks, Dependabot) or failed: everything but Gradle is reviewed.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
     runs-on:
       group: github-public-amd64
     timeout-minutes: 5
