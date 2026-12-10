@@ -84,8 +84,34 @@ jobs:
       group: github-public-amd64
     timeout-minutes: 5
     steps:
+      # The review reads the list submitted for the base commit itself and has no fallback. A commit marked to skip
+      # CI, such as the SDK size update, gets no run and no list, so every dependency of the repo would look added.
+      # The base is moved back to the first commit before it that is not marked: what lies between changes no
+      # dependency, since it never ran a build.
+      - name: Find a base commit with a dependency list
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The commit the branch started from, which is what the review compares with.
+          sha=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA?per_page=1" --jq .merge_base_commit.sha)
+          for _ in $(seq 20); do
+            message=$(gh api "repos/$REPO/git/commits/$sha" --jq .message)
+            if ! grep -qiE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks: *true' <<<"$message"; then
+              break
+            fi
+            echo "$sha was not built, so it has no dependency list; trying its parent."
+            sha=$(gh api "repos/$REPO/git/commits/$sha" --jq '.parents[0].sha')
+          done
+          echo "Comparing with $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Dependency Review
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
+          base-ref: ${{ steps.base.outputs.sha }}
+          head-ref: ${{ github.event.pull_request.head.sha }}
           show-openssf-scorecard: true
           warn-on-openssf-scorecard-level: 3
