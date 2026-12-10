@@ -158,14 +158,12 @@ private fun Project.registerModuleCoverageTask() {
     }
 }
 
-private inline fun <reified E : CommonExtension<*, *, *, *, *, *>> Project.configureAndroid() {
+private inline fun <reified E : CommonExtension> Project.configureAndroid() {
     extensions.configure<E> {
-        buildTypes {
-            getByName("debug") {
-                // Don't enable `enableUnitTestCoverage`: unit test coverage comes from Kover, and
-                // AGP's JaCoCo agent would change the bytecode Kover measures.
-                enableAndroidTestCoverage = true
-            }
+        buildTypes.getByName("debug") {
+            // Don't enable `enableUnitTestCoverage`: unit test coverage comes from Kover, and
+            // AGP's JaCoCo agent would change the bytecode Kover measures.
+            enableAndroidTestCoverage = true
         }
     }
 }
