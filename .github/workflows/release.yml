@@ -53,6 +53,14 @@ on:
         required: false
         type: string
         default: 'IMPORTANT'
+      sbom:
+        description: >-
+          Attach a CycloneDX SBOM of the published modules' dependencies to the
+          GitHub Release (see the generate-sbom action). Releases only. A failure
+          to generate it never holds up the release, which then goes out without it.
+        required: false
+        type: boolean
+        default: false
       release-bot-client-id:
         description: >-
           Client ID of the GitHub App that pushes the release commits and creates the
@@ -109,6 +117,9 @@ jobs:
   # The release runs in five stages, each its own job:
   #
   #   prepare ──► build ──► upload ──► post-release ──► notify
+  #
+  # With sbom: true, an sbom job runs next to upload and hands post-release the
+  # SBOM to attach. It holds no secret.
   #
   # Secrets are injected per job, so each stage holds only what it needs:
   # prepare and post-release have the release bot App key and nothing else,
@@ -337,6 +348,49 @@ jobs:
         run: |
           echo "failed-step=$(jq -r 'to_entries | map(select(.value.conclusion == "failure")) | first | .key // ""' <<<"$STEPS")" >> "$GITHUB_OUTPUT"
 
+  # The CycloneDX plugin is downloaded from the Gradle Plugin Portal when this
+  # runs, so it gets a job of its own, with no secret, rather than a step next to
+  # the signing key in build. continue-on-error: a missing SBOM must not turn a
+  # release red, and post-release attaches whatever this job produced.
+  sbom:
+    if: ${{ !cancelled() && inputs.sbom && !inputs.snapshot && needs.build.result == 'success' }}
+    needs: [prepare, build]
+    name: Generate the SBOM
+    runs-on: ubuntu-26.04
+    continue-on-error: true
+    # post-release waits for this job, and continue-on-error does not cover a
+    # hang: a stalled download must not hold up the release for hours.
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.release-branch }}
+          persist-credentials: false
+
+      - name: Setup Gradle
+        uses: GetStream/stream-build-conventions-android/.github/actions/setup-gradle@main
+
+      - name: Name the file
+        id: file
+        env:
+          TAG: ${{ needs.prepare.outputs.release-tag }}
+        run: echo "path=$RUNNER_TEMP/sbom/${GITHUB_REPOSITORY#*/}-${TAG#v}.cdx.json" >> "$GITHUB_OUTPUT"
+
+      - name: Generate the SBOM
+        uses: GetStream/stream-build-conventions-android/.github/actions/generate-sbom@main
+        with:
+          output: ${{ steps.file.outputs.path }}
+
+      - name: Hand the SBOM to post-release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: ${{ steps.file.outputs.path }}
+          retention-days: 1
+          if-no-files-found: error
+
   post-release:
     # Waits for the upload when the Stream repository is the ONLY target, because
     # then a failed upload means the artifacts are published nowhere, and
@@ -353,7 +407,8 @@ jobs:
           && (needs.upload.result == 'success'
               || needs.upload.result == 'skipped'
               || contains(inputs.publish-targets, 'central')) }}
-    needs: [prepare, build, upload]
+    # sbom is not in the condition: a release goes out with or without it.
+    needs: [prepare, build, upload, sbom]
     name: Create GitHub Release and sync branches
     # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
     runs-on:
@@ -457,10 +512,24 @@ jobs:
           } > "$HEADER"
           cat "$HEADER"
 
+      # Nothing to download when the sbom job failed or did not run; the release
+      # is then created without it.
+      - name: Download the SBOM
+        id: download-sbom
+        if: ${{ inputs.sbom }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom
+
       - name: Create GitHub Release
         id: release
         uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         with:
+          # A missing SBOM is a warning here, not a failed release.
+          artifacts: ${{ steps.download-sbom.outcome == 'success' && format('{0}/sbom/*.cdx.json', runner.temp) || '' }}
+          artifactErrorsFailBuild: false
           generateReleaseNotes: true
           bodyFile: ${{ runner.temp }}/release-header.md
           # A re-run of this job must not fail on the release it already made.

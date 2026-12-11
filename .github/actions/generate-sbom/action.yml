@@ -1,0 +1,27 @@
+name: 'Generate SBOM'
+description: 'Writes a CycloneDX SBOM of the dependencies that the published modules ship'
+
+inputs:
+  output:
+    description: 'Path of the JSON file to write'
+    required: true
+  name:
+    description: 'Name of the root component in the SBOM'
+    required: false
+    default: ${{ github.event.repository.name }}
+
+runs:
+  using: 'composite'
+  steps:
+    # The project's build files stay untouched: the CycloneDX plugin comes in through an init script.
+    - name: Generate the SBOM
+      shell: bash
+      env:
+        INIT_SCRIPT: ${{ github.action_path }}/sbom.init.gradle.kts
+        STREAM_SBOM_NAME: ${{ inputs.name }}
+        OUTPUT: ${{ inputs.output }}
+      run: |
+        set -euo pipefail
+        ./gradlew cyclonedxBom --init-script "$INIT_SCRIPT" --no-configuration-cache
+        mkdir -p "$(dirname "$OUTPUT")"
+        mv build/reports/cyclonedx/bom.json "$OUTPUT"
