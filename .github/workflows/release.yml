@@ -358,6 +358,9 @@ jobs:
     name: Generate the SBOM
     runs-on: ubuntu-26.04
     continue-on-error: true
+    # post-release waits for this job, and continue-on-error does not cover a
+    # hang: a stalled download must not hold up the release for hours.
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
