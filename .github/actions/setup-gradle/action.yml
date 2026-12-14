@@ -6,6 +6,10 @@ inputs:
     description: 'Whether Gradle cache is read-only'
     required: false
     default: 'true'
+  cache-disabled:
+    description: 'Whether to skip the Gradle cache entirely, for jobs that manage their own'
+    required: false
+    default: 'false'
 
 runs:
   using: 'composite'
@@ -20,3 +24,4 @@ runs:
       uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       with:
         cache-read-only: ${{ inputs.cache-read-only }}
+        cache-disabled: ${{ inputs.cache-disabled }}
