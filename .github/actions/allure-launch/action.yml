@@ -1,0 +1,22 @@
+name: 'Allure Launch'
+description: 'Starts an Allure TestOps launch through the repository''s allure_launch fastlane lane'
+
+inputs:
+  allure-token:
+    description: 'Allure TestOps token'
+    required: true
+  cron:
+    description: 'Whether the launch belongs to a scheduled run'
+    required: false
+    default: 'false'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Launch Allure TestOps
+      shell: bash
+      env:
+        ALLURE_TOKEN: ${{ inputs.allure-token }}
+        CRON: ${{ inputs.cron }}
+        GITHUB_EVENT: ${{ toJson(github.event) }}
+      run: bundle exec fastlane allure_launch "cron:${CRON}"
