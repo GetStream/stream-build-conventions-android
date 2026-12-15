@@ -39,7 +39,7 @@ jobs:
           java-version: 17
       # GitHub cannot read Gradle dependencies from the build files, so Gradle resolves them into a list.
       - name: Generate the dependency graph
-        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           dependency-graph: generate-and-upload
           # Only what the published modules ship: their runtime classpaths, without the test classpaths and the
@@ -67,7 +67,7 @@ jobs:
       contents: write
     steps:
       - name: Submit the dependency graph
-        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           dependency-graph: download-and-submit
           cache-disabled: true
