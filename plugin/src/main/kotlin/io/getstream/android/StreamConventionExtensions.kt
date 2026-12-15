@@ -37,6 +37,10 @@ abstract class StreamProjectExtension @Inject constructor(objects: ObjectFactory
     /** The repository name used for inferring the repository URL. Example: "stream-core-android" */
     val repositoryName: Property<String> = objects.property<String>()
 
+    /** License for the source-file headers and the published POM. Default: Stream */
+    val license: Property<StreamLicense> =
+        objects.property<StreamLicense>().convention(StreamLicense.Stream)
+
     /** Spotless formatting configuration */
     val spotless: SpotlessOptions = objects.newInstance<SpotlessOptions>()
 
