@@ -252,10 +252,12 @@ private fun MavenPublishBaseExtension.configurePom(
 
         licenses {
             license {
-                name.set("Stream License")
+                name.set(projectExtension.license.map { it.pomName })
                 url.set(
-                    projectExtension.repositoryName.map {
-                        "https://github.com/GetStream/$it/blob/main/LICENSE"
+                    projectExtension.license.zip(projectExtension.repositoryName) {
+                        license,
+                        repositoryName ->
+                        license.pomUrl(repositoryName)
                     }
                 )
             }

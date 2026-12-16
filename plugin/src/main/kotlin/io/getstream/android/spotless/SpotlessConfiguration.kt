@@ -37,12 +37,13 @@ internal fun Project.configureSpotless() {
 
         val repositoryName = projectExtension.repositoryName.get()
         val useKtfmt = projectExtension.spotless.useKtfmt.get()
+        val license = projectExtension.license.get()
 
         val generateKotlinLicenseTask =
             registerLicenseGenerationTask(
                 taskName = "generateKotlinLicenseHeader",
                 repositoryName = repositoryName,
-                templateName = "license-header.txt",
+                templateName = license.kotlinHeaderTemplate,
                 fileName = "license.kt",
             )
 
@@ -50,7 +51,7 @@ internal fun Project.configureSpotless() {
             registerLicenseGenerationTask(
                 taskName = "generateXmlLicenseHeader",
                 repositoryName = repositoryName,
-                templateName = "license-header.xml",
+                templateName = license.xmlHeaderTemplate,
                 fileName = "license.xml",
             )
 

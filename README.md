@@ -36,6 +36,8 @@ pluginManagement {
 Apply the root plugin in your root `build.gradle.kts`:
 
 ```kotlin
+import io.getstream.android.StreamLicense
+
 plugins {
     id("io.getstream.project") version "<version>"
 }
@@ -43,6 +45,9 @@ plugins {
 streamProject {
     // Repository name for GitHub URLs and license headers (default: project name)
     repositoryName = "stream-chat-android"
+
+    // License for source-file headers and the published POM (default: StreamLicense.Stream)
+    license = StreamLicense.Apache2
 
     spotless {
         // Choose formatter (default: false = ktlint)
