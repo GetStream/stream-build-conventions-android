@@ -1,0 +1,21 @@
+name: 'Setup Ruby'
+description: 'Sets up Ruby and installs the Gemfile dependencies with bundler caching, for fastlane'
+
+inputs:
+  ruby-version:
+    description: 'Ruby version to install'
+    required: false
+    default: '3.1'
+  bundler-cache:
+    description: 'Whether to run bundle install and cache the installed gems'
+    required: false
+    default: 'true'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Ruby
+      uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      with:
+        ruby-version: ${{ inputs.ruby-version }}
+        bundler-cache: ${{ inputs.bundler-cache }}
