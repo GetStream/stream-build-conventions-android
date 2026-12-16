@@ -281,6 +281,79 @@ jobs:
 
 Manual runs publish only from `main`. Failures post to the Slack webhook.
 
+## Release Notes
+
+`release-notes.yml` rewrites the notes of a published release so integrators can
+read them quickly, grades the result, and publishes it. Run it from its own
+workflow on `release: published`, never from the release workflow, so a failure
+never blocks a release:
+
+```yaml
+name: Release Notes
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to rewrite, for example v1.40.0'
+        required: true
+        type: string
+
+jobs:
+  notes:
+    uses: GetStream/stream-build-conventions-android/.github/workflows/release-notes.yml@<sha>
+    permissions:
+      contents: write
+      pull-requests: read
+    with:
+      enabled: ${{ vars.RELEASE_NOTES_ENABLED == 'true' }}
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
+      product: 'Stream Video Android SDK'
+      openai-model: ${{ vars.OPENAI_MODEL }}
+    secrets:
+      openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+      slack-webhook-url: ${{ secrets.SLACK_WEBHOOK_ANDROID_CICD }}
+```
+
+How it works:
+
+1. The script collects the facts without a model: the pull requests between the
+   two tags, public API removed or changed (from the `.api` dumps), changed
+   default values, and the manifest, ProGuard and dependency diffs.
+2. The model writes the notes as JSON, following `.github/actions/release-notes/STYLE.md`.
+   The script validates them (every pull request cited once, an action on every
+   upgrade note, a `Binary change` note for every removed API, entries under 35
+   words, the page under 600 words outside the upgrade table) and renders the Markdown.
+3. A second model call grades the notes against `JUDGE.md`, and the script adds
+   the measured points. A behavior change the notes don't disclose, or an API
+   name that doesn't exist, caps the score at 59. Notes that are not green are
+   rewritten once with the findings, and the better grade is kept.
+4. The score sets the color and the path:
+
+| Color  | Score | Publishing                                                          |
+|--------|-------|---------------------------------------------------------------------|
+| Green  | ≥ 85  | `publish` replaces the notes                                        |
+| Yellow | ≥ 60  | `publish-reviewed` waits for approval; Slack warning                |
+| Red    | < 60  | `publish-reviewed` waits for approval; Slack warning                |
+
+The proposed notes, the original notes and the grade are uploaded as the
+`release-notes` artifact and shown in the run summary. Until notes are
+published, the original notes stay.
+
+Setup in the calling repository:
+
+- Variable `RELEASE_NOTES_ENABLED`: `true` to turn it on. When `enabled` is
+  false, every job is skipped and the run succeeds.
+- Variable `OPENAI_MODEL` and secret `OPENAI_API_KEY`. When enabled without
+  them, the run fails with a clear message; the release is unaffected.
+- Environment `release-notes-review` with required reviewers. Environment
+  `release-notes-publish` without reviewers.
+
+Thresholds (`green-threshold`, `yellow-threshold`) and the paths that never
+reach integrators (`non-sdk-paths`) are inputs.
+
 ## Dependency Review
 
 `dependency-review.yml` checks a pull request for dependencies with known

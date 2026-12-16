@@ -1,0 +1,88 @@
+name: 'Release notes'
+description: 'Rewrites the notes of a published release, grades them, and rewrites once more if they are not green'
+
+inputs:
+  tag:
+    description: 'Release tag, for example v1.40.0'
+    required: true
+  product:
+    description: 'Product name used in the prompts, for example "Stream Video Android SDK"'
+    required: true
+  non-sdk-paths:
+    description: 'Comma-separated paths that never reach integrators (excluded from the API and source diffs)'
+    required: false
+    default: 'demo-app,tutorials,benchmark,metrics,samples'
+  green-threshold:
+    description: 'Lowest score that publishes without review'
+    required: false
+    default: '85'
+  yellow-threshold:
+    description: 'Lowest score that is yellow rather than red'
+    required: false
+    default: '60'
+  skip-if-cleaned:
+    description: 'Do nothing when the notes were already rewritten'
+    required: false
+    default: 'false'
+  output-dir:
+    description: 'Where to write notes.md, original.md and grade.md'
+    required: false
+    default: 'release-notes-output'
+  openai-api-key:
+    description: 'OpenAI API key'
+    required: true
+  openai-model:
+    description: 'OpenAI model name'
+    required: true
+  github-token:
+    description: 'Token with read access to the releases and pull requests'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  generated:
+    description: '"true" when new notes were written'
+    value: ${{ steps.notes.outputs.generated }}
+  score:
+    description: 'Grade out of 100'
+    value: ${{ steps.notes.outputs.score }}
+  color:
+    description: 'green, yellow or red'
+    value: ${{ steps.notes.outputs.color }}
+  findings:
+    description: 'A one-line summary of what the grade found'
+    value: ${{ steps.notes.outputs.findings }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Rewrite and grade the notes
+      id: notes
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        OPENAI_API_KEY: ${{ inputs.openai-api-key }}
+        OPENAI_MODEL: ${{ inputs.openai-model }}
+        SCRIPT_DIR: ${{ github.action_path }}
+        TAG: ${{ inputs.tag }}
+        PRODUCT: ${{ inputs.product }}
+        NON_SDK_PATHS: ${{ inputs.non-sdk-paths }}
+        GREEN: ${{ inputs.green-threshold }}
+        YELLOW: ${{ inputs.yellow-threshold }}
+        SKIP_IF_CLEANED: ${{ inputs.skip-if-cleaned }}
+        OUT: ${{ inputs.output-dir }}
+      run: |
+        set -euo pipefail
+        python3 -m unittest discover -s "$SCRIPT_DIR"
+        mkdir -p "$OUT"
+        args=()
+        if [ "$SKIP_IF_CLEANED" = "true" ]; then args+=(--skip-if-cleaned); fi
+        python3 "$SCRIPT_DIR/cleanup.py" "$TAG" \
+          --product "$PRODUCT" \
+          --non-sdk-paths "$NON_SDK_PATHS" \
+          --green "$GREEN" --yellow "$YELLOW" \
+          --out "$OUT/notes.md" \
+          --original "$OUT/original.md" \
+          --grade-out "$OUT/grade.md" \
+          "${args[@]}"
