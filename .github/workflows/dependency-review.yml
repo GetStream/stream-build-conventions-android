@@ -74,12 +74,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      # The action starts Java even to submit. GitHub-hosted runners have it preinstalled;
-      # Stream's self-hosted runners do not.
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 17
       - name: Submit the dependency graph
         uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
