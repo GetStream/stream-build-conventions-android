@@ -4,6 +4,15 @@ on:
   workflow_call:
 
     inputs:
+      self-hosted-runners:
+        description: >-
+          Run the jobs that call the GitHub API on Stream's self-hosted public
+          runners (group stream-public-amd64, label public-amd64-small) instead of
+          the GitHub-hosted github-public-amd64. The calling repository must be
+          allowed to use that runner group.
+        required: false
+        type: boolean
+        default: false
       metrics-project:
         required: true
         type: string
@@ -84,13 +93,12 @@ jobs:
 
           echo "sizes=$(cat pr_sdk_sizes.json)" >> "$GITHUB_OUTPUT"
 
-  # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
+  # Calls the GitHub API, and the org IP allow list only admits static-IP runners (both groups are on it).
   # A job of its own so the pull request's code never runs on that runner.
   comment:
     name: Post SDK size comparison
     needs: compare-sdk-sizes
-    runs-on:
-      group: github-public-amd64
+    runs-on: ${{ inputs.self-hosted-runners && fromJSON('{"group":"stream-public-amd64","labels":"public-amd64-small"}') || fromJSON('{"group":"github-public-amd64"}') }}
 
     steps:
       - name: Post a comment or print size comparison
