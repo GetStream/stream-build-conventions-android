@@ -3,8 +3,9 @@
 
 The script gathers facts from git and GitHub, asks a model for structured JSON that follows
 .github/release-notes/STYLE.md, validates that JSON, and renders the Markdown itself. The model
-never writes Markdown, so the release banner, PR links and the changelog link cannot be altered
-and every pull request in the release is accounted for.
+writes only the text of each entry, and validation rejects links, images, URLs and HTML in it, so
+the release banner, PR links and the changelog link cannot be altered, no other link reaches the
+page, and every pull request in the release is accounted for.
 
 Usage:
     cleanup.py TAG --product NAME --out notes.md [--original original.md] [--skip-if-cleaned]
@@ -79,7 +80,14 @@ BANNED_PATTERNS = [
     (re.compile(r"customer", re.I), "customer reference"),
     (re.compile(r"\b(iOS|swift|flutter|react native|stream-video-js|stream-video-swift)\b", re.I),
      "other platform reference"),
+    # The renderer adds every link itself. A URL is rejected even inside backticks: a repository or
+    # download address is exactly what a reader would copy.
+    (re.compile(r"https?://|\bwww\.", re.I), "URL"),
+    (re.compile(r"!?\[[^\]]*\]\s*[(\[]"), "Markdown link or image"),
 ]
+# HTML outside code spans; `List<String>` in backticks stays allowed.
+HTML_TAG = re.compile(r"<[A-Za-z/!]")
+CODE_SPAN = re.compile(r"`[^`]*`")
 
 NOTES_SCHEMA = {
     "type": "object",
@@ -255,7 +263,9 @@ def parse_api_dump(text):
     """{class: set of member lines} from one binary-compatibility-validator .api dump."""
     classes, current = {}, None
     for line in text.splitlines():
-        header = re.match(r"^public .*?(?:class|interface) ([\w/$]+)", line)
+        # Every header ends its modifiers with `class`: `public final class`, `public abstract interface
+        # class`, `public abstract interface annotation class`.
+        header = re.match(r"^public (?:\w+ )*class ([\w/$]+)", line)
         if header:
             current = header.group(1)
             classes.setdefault(current, set())
@@ -484,6 +494,8 @@ def validate(notes, expected_prs, allow_breaking, api_removals=(), word_count=No
             match = pattern.search(text)
             if match:
                 problems.append(f"{reason}: {text[:80]!r}")
+        if HTML_TAG.search(CODE_SPAN.sub("", text)):
+            problems.append(f"HTML: {text[:80]!r}")
         if not allow_breaking and re.search(r"\bbreaking\b", text, re.I):
             problems.append(f"'breaking' without a {BREAKING_LABEL} label: {text[:80]!r}")
     if not notes["highlights"]:
@@ -622,6 +634,8 @@ def main(argv=None):
     if args.non_sdk_paths is not None:
         NON_SDK_ROOTS = tuple(p.strip().strip("/") for p in args.non_sdk_paths.split(",") if p.strip())
 
+    if not 0 < args.yellow <= args.green <= 100:
+        sys.exit(f"Thresholds must satisfy 0 < yellow <= green <= 100, got yellow {args.yellow} and green {args.green}")
     if not TAG_RE.match(args.tag):
         sys.exit(f"Unexpected tag {args.tag!r}")
     if not args.repo:

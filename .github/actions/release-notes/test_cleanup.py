@@ -78,6 +78,21 @@ class FactsTest(unittest.TestCase):
             {"class": "a.Gone", "removed_class": True, "removed": [], "signature_changed": []},
         ])
 
+    def test_interfaces_and_annotations_are_keyed_by_their_own_name(self):
+        dump = ("public abstract interface class a/Listener {\n\tpublic abstract fun onEvent ()V\n}\n"
+                "public abstract interface annotation class a/Experimental : java/lang/annotation/Annotation {\n}\n"
+                "public abstract interface class a/Other {\n\tpublic abstract fun other ()V\n}\n")
+        self.assertEqual(set(cleanup.parse_api_dump(dump)), {"a/Listener", "a/Experimental", "a/Other"})
+
+    def test_a_removed_interface_is_reported(self):
+        before = cleanup.parse_api_dump(
+            "public abstract interface class a/Listener {\n\tpublic abstract fun onEvent ()V\n}\n"
+            "public abstract interface class a/Other {\n}\n")
+        after = cleanup.parse_api_dump("public abstract interface class a/Other {\n}\n")
+        self.assertEqual(cleanup.api_removals(before, after), [
+            {"class": "a.Listener", "removed_class": True, "removed": [], "signature_changed": []},
+        ])
+
     def test_opening_a_final_member_is_not_a_removal(self):
         before = cleanup.parse_api_dump("public final class a/S {\n\tpublic final fun connect ()V\n}\n")
         after = cleanup.parse_api_dump("public class a/S {\n\tpublic fun connect ()V\n}\n")
@@ -122,6 +137,19 @@ class FactsTest(unittest.TestCase):
 class ValidateTest(unittest.TestCase):
     def test_complete_notes_pass(self):
         self.assertEqual(cleanup.validate(notes(), [1, 2, 3], allow_breaking=False), [])
+
+    def test_links_urls_and_html_are_rejected(self):
+        for text in ("See [the docs](https://example.com).", "![logo](x.png) Joins retry.",
+                     "Add `maven(\"https://repo.example.com\")` to settings.", "Visit www.example.com.",
+                     "Joins <b>retry</b>.", "Joins retry [here][1]."):
+            n = notes(items=[{"section": "bug_fixes", "group": None, "text": text, "prs": [2]},
+                             {"section": "internal", "group": None, "text": "CI", "prs": [3]}])
+            self.assertTrue(cleanup.validate(n, [1, 2, 3], allow_breaking=False), text)
+
+    def test_generics_in_backticks_are_not_html(self):
+        n = notes(items=[{"section": "bug_fixes", "group": None, "text": "`queryChannels` returns `List<Channel>`.",
+                          "prs": [2]}, {"section": "internal", "group": None, "text": "CI", "prs": [3]}])
+        self.assertEqual(cleanup.validate(n, [1, 2, 3], allow_breaking=False), [])
 
     def test_missing_and_unknown_prs_are_reported(self):
         problems = cleanup.validate(notes(), [1, 2, 3, 4], allow_breaking=False)
@@ -324,6 +352,11 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("generated=false", self.generated())
         self.assertFalse(os.path.exists(self.out))
+
+    def test_thresholds_out_of_order_are_rejected(self):
+        for green, yellow in (("60", "85"), ("85", "0"), ("101", "60")):
+            with self.assertRaises(SystemExit):
+                cleanup.main(["v1.40.0", "--repo", REPO, "--out", self.out, "--green", green, "--yellow", yellow])
 
     def test_unexpected_tags_are_rejected(self):
         with self.assertRaises(SystemExit):

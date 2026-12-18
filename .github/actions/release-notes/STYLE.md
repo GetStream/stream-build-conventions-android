@@ -24,6 +24,8 @@ and whether they need to change anything. They do not care about internal class 
   "make sure", "verify on your side", "double-check" or similar.
 - Do not call a change "breaking" unless a pull request carries the `pr:breaking-change` label.
 - Do not use warning icons or emoji.
+- Write plain text with backticks for code. No links, images, URLs or HTML: the pull request links
+  are added for you, and any other link is rejected.
 - Do not mention customers, customer-escalated work, tickets (Linear, Jira), or other Stream SDKs and platforms.
 - Do not invent facts. Use only the provided facts. If the facts do not say it, leave it out.
 - Keep the pull request numbers. Every pull request in the facts must appear in at least one entry.

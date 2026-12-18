@@ -1,7 +1,8 @@
 """Grade proposed release notes: a score out of 100 and a color.
 
 Measured points come from the notes and the facts. Judged points and the behavior-change gate come
-from one model call with JUDGE.md. A failed gate caps the score at 59, so it is never above red.
+from one model call with JUDGE.md. A failed gate caps the score at 59, or below YELLOW if that is
+lower, so it is never above red.
 
     green   score >= GREEN   publish without review
     yellow  score >= YELLOW  a person reviews before publishing
@@ -154,7 +155,8 @@ def grade(notes, rendered, facts, prs, tag, judge, green=GREEN, yellow=YELLOW):
         "API names exist": not unknown,
     }
     raw = sum(points.values()) + sum(m["score"] for m in measured.values())
-    score = min(raw, GATE_CAP) if not all(gates.values()) else raw
+    # Below `yellow` as well, so a failed gate stays red when a caller lowers the thresholds.
+    score = min(raw, GATE_CAP, yellow - 1) if not all(gates.values()) else raw
     return {
         "score": score,
         "raw": raw,
@@ -176,7 +178,32 @@ def feedback(report):
     lines += [f"- `{name}` does not exist in the code; name the real API or drop the backticks"
               for name in report["unknown_api_names"]]
     lines += [f"- {finding}" for finding in report["findings"]]
+    lines += measured_feedback(report["measured"])
     return "\n".join(lines)
+
+
+def measured_feedback(measured):
+    """One line for each measured part that lost points, saying what cost them."""
+    lines = []
+    brevity, concision, placed = measured["brevity"], measured["concision"], measured["classification"]
+    if brevity["score"] < brevity["max"]:
+        if brevity["words"] > CEILING:
+            lines.append(f"- The page is {brevity['words']} words outside the upgrade table; merge related "
+                         f"entries to get under {CEILING}.")
+        if brevity["long_entries"]:
+            lines.append(f"- Entries over {ENTRY_WORDS} words: {brevity['long_entries']}; shorten them.")
+    if concision["score"] < concision["max"]:
+        if concision["chars_per_pr"] > 250:
+            lines.append(f"- Entries average {concision['chars_per_pr']} characters per user-facing pull "
+                         "request; keep only the specifics that matter to an app.")
+        if concision["repeated_links"]:
+            lines.append(f"- Pull requests cited by more than one entry: {concision['repeated_links']}; "
+                         "merge those entries.")
+    if placed["misplaced"]:
+        numbers = ", ".join(f"#{n}" for n in placed["misplaced"])
+        lines.append(f"- Wrong section for {numbers}: internal pull requests belong in `internal`, "
+                     "user-facing ones outside it.")
+    return lines
 
 
 def one_line(report):

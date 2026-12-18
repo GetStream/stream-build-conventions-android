@@ -354,6 +354,17 @@ Setup in the calling repository:
 Thresholds (`green-threshold`, `yellow-threshold`) and the paths that never
 reach integrators (`non-sdk-paths`) are inputs.
 
+**One bootstrap step, once.** `release-notes.yml` loads the action as `@main`,
+like the other conventions actions, and `main` only moves at the end of a
+release. Until `main` carries `.github/actions/release-notes`, the `generate`
+job fails with `Can't find 'action.yml'` and the notes stay as they are. After
+this merges to `develop`, fast-forward `main` the same way as for the upload
+action above:
+
+```
+git push origin origin/develop:main
+```
+
 ## Dependency Review
 
 `dependency-review.yml` checks a pull request for dependencies with known

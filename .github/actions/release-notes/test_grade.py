@@ -69,6 +69,13 @@ class GradeTest(unittest.TestCase):
         report = run_grade(unknown=["Call.joinNow"])
         self.assertEqual(report["score"], grade.GATE_CAP)
 
+    def test_a_failed_gate_stays_red_with_lowered_thresholds(self):
+        with mock.patch.object(grade, "unknown_api_names", return_value=["Ghost"]):
+            report = grade.grade(notes(), "## Highlights\n", FACTS, PRS, "v1.40.0",
+                                 lambda messages: judged(), green=50, yellow=40)
+        self.assertEqual(report["score"], 39)
+        self.assertEqual(report["color"], "red")
+
     def test_judged_points_are_clamped(self):
         report = run_grade(judge_answer=judged(upgrade=40, scan=-3))
         self.assertEqual(report["judged"], {"upgrade_safety": 25, "scannability": 0, "specificity": 10})
@@ -94,6 +101,18 @@ class GradeTest(unittest.TestCase):
         for expected in ("#2", "`Foo`", "Order the table by risk.", "red"):
             self.assertIn(expected, text)
         self.assertIn("#2 not disclosed", grade.one_line(report))
+
+    def test_feedback_names_measured_deductions(self):
+        moved = notes(items=[
+            {"section": "bug_fixes", "group": None, "text": "word " * 40, "prs": [2]},
+            {"section": "bug_fixes", "group": None, "text": "CI update.", "prs": [3]},
+        ])
+        text = grade.feedback(run_grade(moved))
+        self.assertIn("Entries over 35 words: 1", text)
+        self.assertIn("Wrong section for #3", text)
+
+    def test_clean_notes_get_no_measured_feedback(self):
+        self.assertEqual(grade.measured_feedback(run_grade()["measured"]), [])
 
     def test_report_shows_the_cap(self):
         report = run_grade(unknown=["Foo"])
