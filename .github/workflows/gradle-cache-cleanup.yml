@@ -5,12 +5,22 @@ name: Gradle cache cleanup
 # save, from a caller job granted `actions: write`, and from only one saving workflow per branch.
 on:
   workflow_call:
+    inputs:
+      self-hosted-runners:
+        description: >-
+          Run the jobs that call the GitHub API on Stream's self-hosted public
+          runners (group stream-public-amd64, label public-amd64-small) instead of
+          the GitHub-hosted github-public-amd64. The calling repository must be
+          allowed to use that runner group.
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   remove-older-gradle-caches:
     name: Remove older Gradle caches
-    # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
-    runs-on: { group: github-public-amd64 }
+    # Calls the GitHub API, and the org IP allow list only admits static-IP runners (both groups are on it).
+    runs-on: ${{ inputs.self-hosted-runners && fromJSON('{"group":"stream-public-amd64","labels":"public-amd64-small"}') || fromJSON('{"group":"github-public-amd64"}') }}
     steps:
       - name: Remove older Gradle caches
         env:

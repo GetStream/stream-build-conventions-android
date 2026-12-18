@@ -3,6 +3,15 @@ name: Dependency Review
 on:
   workflow_call:
     inputs:
+      self-hosted-runners:
+        description: >-
+          Run the jobs that call the GitHub API on Stream's self-hosted public
+          runners (group stream-public-amd64, label public-amd64-small) instead of
+          the GitHub-hosted github-public-amd64. The calling repository must be
+          allowed to use that runner group.
+        required: false
+        type: boolean
+        default: false
       exclude-projects:
         description: 'Regex of the Gradle projects whose dependencies are left out, such as sample apps and test modules. It must match the whole project path.'
         required: false
@@ -59,9 +68,8 @@ jobs:
     if: >-
       github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
-    # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
-    runs-on:
-      group: github-public-amd64
+    # Calls the GitHub API, and the org IP allow list only admits static-IP runners (both groups are on it).
+    runs-on: ${{ inputs.self-hosted-runners && fromJSON('{"group":"stream-public-amd64","labels":"public-amd64-small"}') || fromJSON('{"group":"github-public-amd64"}') }}
     timeout-minutes: 5
     permissions:
       contents: write
@@ -79,9 +87,8 @@ jobs:
     needs: dependency-submission
     # Still runs when the submission was skipped (forks, Dependabot) or failed: everything but Gradle is reviewed.
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-    # Calls the GitHub API, and the org IP allow list only admits static-IP runners.
-    runs-on:
-      group: github-public-amd64
+    # Calls the GitHub API, and the org IP allow list only admits static-IP runners (both groups are on it).
+    runs-on: ${{ inputs.self-hosted-runners && fromJSON('{"group":"stream-public-amd64","labels":"public-amd64-small"}') || fromJSON('{"group":"github-public-amd64"}') }}
     timeout-minutes: 5
     steps:
       # The review reads the list submitted for the base commit itself and has no fallback. A commit marked to skip
