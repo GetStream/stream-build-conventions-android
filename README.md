@@ -130,6 +130,17 @@ The task only looks at dependencies. If a library's own code refers to a class a
 `minCompileSdk`, apps that use R8 fail with "Missing class" unless the library ships a `-dontwarn`
 consumer rule for it.
 
+### API Checks With AGP 9
+
+The binary compatibility validator doesn't recognise the Kotlin support built into AGP 9, and skips
+Android modules that use it. The build fails if such a module has an API file. To keep the check,
+apply the `org.jetbrains.kotlin.android` plugin and add this to `gradle.properties`:
+
+```properties
+android.builtInKotlin=false
+android.newDsl=false
+```
+
 ## Versioning
 
 Version is read from the project version. Can be set, for example, by adding it to

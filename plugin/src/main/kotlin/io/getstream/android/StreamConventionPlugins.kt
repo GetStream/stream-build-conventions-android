@@ -75,6 +75,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             configureCoverageModule()
             configurePublishingModule()
             configureAndroidConsumerCompatibility()
+            requireApiCheck()
         }
     }
 }
