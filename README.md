@@ -84,6 +84,19 @@ streamProject {
         // Optional: Exclude specific modules from publishing (default: empty)
         ignoredModules = setOf("internal-module", "test-fixtures")
     }
+
+    consumerCompatibility {
+        // Lowest compileSdk an app needs to use the published libraries (default: none).
+        // Required with AGP 9, which otherwise asks apps for the library's own compileSdk
+        minCompileSdk = 36
+
+        // Lowest AGP version an app needs (default: none)
+        minAgpVersion = "8.6.0"
+
+        // Kotlin version to build the published libraries for (default: the Kotlin plugin's).
+        // Apps can use a Kotlin compiler up to one minor version older
+        kotlinVersion = "2.2.0"
+    }
 }
 ```
 
@@ -102,6 +115,20 @@ plugins {
 ```
 
 Library and platform plugins automatically configure Maven publishing.
+
+### Consumer Compatibility
+
+`minCompileSdk` and `minAgpVersion` are written to the published AARs. `kotlinVersion` sets the
+language, API and standard library versions of the published libraries, and the version of the
+Parcelize runtime if they use it.
+
+Each published library also gets a `checkConsumerCompatibility` task, which fails when a dependency,
+direct or transitive, needs more than these limits allow. It runs as part of `check`, and of `lint`
+in Android modules.
+
+The task only looks at dependencies. If a library's own code refers to a class added after
+`minCompileSdk`, apps that use R8 fail with "Missing class" unless the library ships a `-dontwarn`
+consumer rule for it.
 
 ## Versioning
 
