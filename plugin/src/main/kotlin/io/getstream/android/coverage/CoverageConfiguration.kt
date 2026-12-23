@@ -20,6 +20,7 @@ import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.LibraryExtension
 import io.getstream.android.StreamProjectExtension
 import io.getstream.android.requireStreamProjectExtension
+import io.getstream.android.usesBuiltInKotlin
 import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -80,7 +81,7 @@ private fun Project.configureSonar(extension: StreamProjectExtension) {
             property("sonar.projectName", repositoryName)
             property("sonar.java.coveragePlugin", "jacoco")
             property("sonar.sourceEncoding", "UTF-8")
-            property("sonar.java.binaries", "$rootDir/**/build/tmp/kotlin-classes/debug")
+            property("sonar.java.binaries", kotlinClassesPatterns())
             property("sonar.exclusions", exclusions)
             property(
                 "sonar.coverage.jacoco.xmlReportPaths",
@@ -88,6 +89,22 @@ private fun Project.configureSonar(extension: StreamProjectExtension) {
                     .file("reports/kover/report${KoverConstants.VARIANT_SUFFIX}.xml")
                     .get(),
             )
+        }
+    }
+}
+
+// Only the folders in use, because Sonar can fail on a pattern that matches nothing
+private fun Project.kotlinClassesPatterns(): List<String> {
+    val (builtIn, others) =
+        subprojects
+            .filter { it.extensions.findByName("android") != null }
+            .partition { it.usesBuiltInKotlin() }
+    return buildList {
+        if (builtIn.isNotEmpty()) {
+            add("$rootDir/**/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")
+        }
+        if (others.isNotEmpty() || builtIn.isEmpty()) {
+            add("$rootDir/**/build/tmp/kotlin-classes/debug")
         }
     }
 }
@@ -158,14 +175,12 @@ private fun Project.registerModuleCoverageTask() {
     }
 }
 
-private inline fun <reified E : CommonExtension<*, *, *, *, *, *>> Project.configureAndroid() {
+private inline fun <reified E : CommonExtension> Project.configureAndroid() {
     extensions.configure<E> {
-        buildTypes {
-            getByName("debug") {
-                // Don't enable `enableUnitTestCoverage`: unit test coverage comes from Kover, and
-                // AGP's JaCoCo agent would change the bytecode Kover measures.
-                enableAndroidTestCoverage = true
-            }
+        buildTypes.getByName("debug") {
+            // Don't enable `enableUnitTestCoverage`: unit test coverage comes from Kover, and
+            // AGP's JaCoCo agent would change the bytecode Kover measures.
+            enableAndroidTestCoverage = true
         }
     }
 }
