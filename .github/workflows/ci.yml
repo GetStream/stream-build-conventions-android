@@ -55,3 +55,13 @@ jobs:
 
       - name: Build and validate
         run: ./gradlew build :plugin:validatePlugins
+
+  release-notes-scripts:
+    name: Test the release-notes scripts
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run the tests
+        run: python3 -m unittest discover -s .github/actions/release-notes -v
