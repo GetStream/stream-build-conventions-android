@@ -18,6 +18,8 @@ package io.getstream.android
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.dsl.TestExtension
+import io.getstream.android.compatibility.configureAndroidConsumerCompatibility
+import io.getstream.android.compatibility.configureJavaConsumerCompatibility
 import io.getstream.android.coverage.configureCoverageModule
 import io.getstream.android.coverage.configureCoverageRoot
 import io.getstream.android.publishing.configurePublishingModule
@@ -72,6 +74,8 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             configureSpotless()
             configureCoverageModule()
             configurePublishingModule()
+            configureAndroidConsumerCompatibility()
+            requireApiCheck()
         }
     }
 }
@@ -98,6 +102,7 @@ class JavaLibraryConventionPlugin : Plugin<Project> {
             configureSpotless()
             configureCoverageModule()
             configurePublishingModule()
+            configureJavaConsumerCompatibility()
         }
     }
 }

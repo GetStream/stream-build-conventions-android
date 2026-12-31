@@ -15,6 +15,7 @@
  */
 package io.getstream.android
 
+import io.getstream.android.compatibility.ConsumerCompatibilityOptions
 import io.getstream.android.coverage.CoverageOptions
 import io.getstream.android.publishing.PublishingOptions
 import io.getstream.android.spotless.SpotlessOptions
@@ -58,6 +59,14 @@ abstract class StreamProjectExtension @Inject constructor(objects: ObjectFactory
 
     /** Configure publishing */
     fun publishing(action: Action<PublishingOptions>) = action.execute(publishing)
+
+    /** Build setup that apps using the published libraries need */
+    val consumerCompatibility: ConsumerCompatibilityOptions =
+        objects.newInstance<ConsumerCompatibilityOptions>()
+
+    /** Configure the build setup that apps need */
+    fun consumerCompatibility(action: Action<ConsumerCompatibilityOptions>) =
+        action.execute(consumerCompatibility)
 }
 
 internal fun Project.createProjectExtension(): StreamProjectExtension =
